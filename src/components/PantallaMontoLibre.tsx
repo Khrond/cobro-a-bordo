@@ -34,7 +34,7 @@ export function PantallaMontoLibre({ ruta, onCobrar, onVolver }: Props) {
   return (
     <main className="pantalla">
       <Encabezado titulo="Monto libre" onIcono={onVolver} derecha={ruta} />
-      <div className="pantalla-cuerpo entre">
+      <div className="pantalla-cuerpo entre teclado-cuerpo">
         <section className={`tarjeta monto-libre ${confirmando ? "atencion" : ""}`}>
           <output className="t-display grande tabular">{money(monto)}</output>
           {confirmando ? (

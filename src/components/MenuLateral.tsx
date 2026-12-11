@@ -7,12 +7,13 @@ interface Props {
   tema: Tema;
   onTema: (t: Tema) => void;
   onAtajos: () => void;
+  onCorte: () => void;
   onConfig: () => void;
   onSalir: () => void;
   onCerrar: () => void;
 }
 
-export function MenuLateral({ ruta, tema, onTema, onAtajos, onConfig, onSalir, onCerrar }: Props) {
+export function MenuLateral({ ruta, tema, onTema, onAtajos, onCorte, onConfig, onSalir, onCerrar }: Props) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
     window.addEventListener("keydown", esc);
@@ -35,6 +36,14 @@ export function MenuLateral({ ruta, tema, onTema, onAtajos, onConfig, onSalir, o
           </div>
 
           <nav className="menu-lista">
+            <button type="button" className="menu-item" onClick={onCorte}>
+              <span className="menu-item-izq">
+                <Icon name="receiptLong" />
+                <span className="t-title-md">Corte de caja</span>
+              </span>
+              <Icon name="lock" size={18} className="texto-acento" />
+            </button>
+
             <button type="button" className="menu-item tonal" onClick={onAtajos}>
               <span className="menu-item-izq">
                 <Icon name="bookmarks" />

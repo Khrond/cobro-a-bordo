@@ -41,7 +41,7 @@ export function PantallaPin({ titulo, ruta, onPin, onVolver }: Props) {
   return (
     <main className="pantalla">
       <Encabezado titulo={titulo} onIcono={onVolver} derecha={ruta} />
-      <div className="pantalla-cuerpo entre">
+      <div className="pantalla-cuerpo entre teclado-cuerpo">
         <section className="tarjeta pin-tarjeta">
           <div className="circulo-acento">
             <Icon name="lock" size={28} />

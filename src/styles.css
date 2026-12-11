@@ -319,6 +319,31 @@ button.qr-capa { cursor: pointer; }
 .campo-monto input { padding-left: var(--xl); font-size: 20px; }
 .acciones { display: flex; flex-direction: column; gap: var(--sm); }
 
+/* ---------- Corte de caja ---------- */
+.segmentos.cuatro { grid-template-columns: repeat(4, 1fr); }
+.segmentos.cuatro button, .segmentos.tres button { min-height: 40px; font-size: 13px; font-weight: 600; }
+.corte-total { display: flex; flex-direction: column; align-items: center; gap: var(--xs); text-align: center; padding: var(--xl) var(--lg) var(--lg); }
+.corte-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sm); width: 100%; margin-top: var(--md); padding-top: var(--md); border-top: 1px solid var(--linea-var); }
+.corte-cifras div { display: flex; flex-direction: column; align-items: center; }
+.corte-botones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sm); width: 100%; margin-top: var(--md); }
+.corte-botones .btn-tonal:disabled { opacity: 0.45; }
+.corte-lista { list-style: none; margin: 0; padding: 0; border-radius: var(--r-lg); border: 1px solid var(--linea-var); overflow: hidden; }
+.corte-lista li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--md); align-items: center; padding: var(--sm) var(--md); background: var(--tarjeta); }
+.corte-lista li + li { border-top: 1px solid var(--linea-var); }
+.corte-lista li.rechazado { color: var(--error); }
+.corte-lista li.rechazado .t-title-md { text-decoration: line-through; }
+.corte-vacio { padding: var(--xl) var(--md); border: 1px dashed var(--linea-var); border-radius: var(--r-lg); }
+.corte-cargando { display: grid; place-items: center; padding: var(--xxl); }
+.fila-corte { width: 100%; text-align: left; }
+.fila-izq.columna { flex-direction: column; align-items: flex-start; gap: 2px; }
+.enlace { color: var(--primario); text-decoration: underline; font-weight: 600; }
+.toast {
+  position: fixed; z-index: 40; left: 50%; bottom: max(var(--xl), env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: var(--md) var(--lg); border-radius: var(--r-md);
+  background: var(--texto); color: var(--fondo); font-weight: 600; font-size: 14px; text-align: center;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); animation: aparece 160ms ease-out;
+}
+
 /* ---------- Horizontal en el tablero (poca altura): QR a la izquierda ---------- */
 @media (orientation: landscape) and (max-height: 560px) {
   /* El QR ocupa todo el alto disponible; a la derecha: encabezado, monto, atajos y pagos */
@@ -355,6 +380,21 @@ button.qr-capa { cursor: pointer; }
   .atajo-monto.t-headline-md { font-size: 18px; line-height: 22px; }
   .rueda-frente, .rueda.vacia { min-height: 44px; }
   .rueda-asomo.d2 { display: none; }
+
+  /* Teclados (monto libre y PIN): números a la izquierda, del lado del conductor */
+  .pantalla:has(.teclado-cuerpo) { max-width: none; }
+  .teclado-cuerpo {
+    display: grid; gap: var(--sm) var(--lg); align-items: stretch;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-areas: "teclado tarjeta" "teclado boton";
+    grid-template-rows: 1fr auto;
+  }
+  .teclado-cuerpo > .teclado { grid-area: teclado; grid-auto-rows: 1fr; }
+  .teclado-cuerpo > .tarjeta { grid-area: tarjeta; justify-content: center; }
+  .teclado-cuerpo > .btn-pildora { grid-area: boton; }
+  .teclado-cuerpo .tecla { min-height: 0; }
+  .teclado-cuerpo .t-display.grande { font-size: 44px; line-height: 50px; }
+  .teclado-cuerpo:not(:has(> .btn-pildora)) { grid-template-areas: "teclado tarjeta" "teclado tarjeta"; }
 }
 /* Tableta o escritorio: centrado, el QR no crece de más */
 @media (min-width: 900px) and (min-height: 700px) {
@@ -366,3 +406,4 @@ button.qr-capa { cursor: pointer; }
 @keyframes aparece { from { opacity: 0; transform: scale(0.97); } }
 @keyframes entraIzq { from { transform: translateX(-100%); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.corte-monto { font-family: var(--f-display); font-weight: 700; }

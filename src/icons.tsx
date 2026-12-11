@@ -19,6 +19,9 @@ import gesture from "@material-symbols/svg-400/outlined/gesture.svg?raw";
 import lock from "@material-symbols/svg-400/outlined/lock.svg?raw";
 import logout from "@material-symbols/svg-400/outlined/logout.svg?raw";
 import menu from "@material-symbols/svg-400/outlined/menu.svg?raw";
+import receiptLong from "@material-symbols/svg-400/outlined/receipt_long.svg?raw";
+import share from "@material-symbols/svg-400/outlined/share.svg?raw";
+import download from "@material-symbols/svg-400/outlined/download.svg?raw";
 import qrCodeScanner from "@material-symbols/svg-400/outlined/qr_code_scanner.svg?raw";
 import schedule from "@material-symbols/svg-400/outlined/schedule.svg?raw";
 import settings from "@material-symbols/svg-400/outlined/settings.svg?raw";
@@ -32,7 +35,7 @@ function d(svg: string) {
 const ICONOS = {
   add, arrowBack, backspace, bookmarks, cancel, check, checkCircle, checkCircleFill, chevronRight, close,
   darkMode, del, dialpad, directionsBus, dragIndicator, edit, gesture, lock, logout, menu, qrCodeScanner,
-  schedule, settings, starFill, wifiOff,
+  schedule, settings, starFill, wifiOff, receiptLong, share, download,
 };
 
 export type IconName = keyof typeof ICONOS;

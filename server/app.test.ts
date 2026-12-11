@@ -191,3 +191,53 @@ test("pago que llega después de que el timer marcó expirado cuenta como pagado
   assert.equal(store.getCobro("QR1")!.status, "pagado");
   assert.equal(store.listPagos()[0]!.fueraDeTiempo, false);
 });
+
+test("historial sin límite y cortes de caja", async () => {
+  const { app, store } = setup();
+  const cookie = await login(app);
+  const ahora = Date.now();
+  const dia = 86_400_000;
+  const pago = (id: string, paidAt: number, amount = 10, status: "pagado" | "rechazado" = "pagado") => ({
+    transactionId: id, code: id.slice(-3), cobroId: null, amount, concept: "Pasaje", paidAt, status, fueraDeTiempo: false,
+  });
+  store.addPago(pago("HACE-UN-ANIO", ahora - 400 * dia));
+  store.addPago(pago("AYER", ahora - dia, 13));
+  store.addPago(pago("HOY", ahora - 1000, 5));
+  store.addPago(pago("HOY", ahora - 1000, 5)); // duplicado: se ignora
+  store.addPago(pago("RECH", ahora - 500, 25, "rechazado"));
+  assert.equal(store.listPagos(10).length, 4); // nada se borra por antigüedad
+
+  const r = await app.request(`/api/pagos/historial?desde=0&hasta=${ahora + 1}`, { headers: { cookie } });
+  assert.equal((await r.json()).length, 4);
+  assert.equal((await app.request(`/api/pagos/historial?desde=5&hasta=1`, { headers: { cookie } })).status, 400);
+  assert.equal((await app.request(`/api/cortes`)).status, 401);
+
+  // Turno abierto: desde el primer pago; incluye todo, los rechazados no suman
+  let c = await (await app.request("/api/cortes", { headers: { cookie } })).json();
+  assert.equal(c.turno.total, 28);
+  assert.equal(c.turno.pagos, 3);
+  assert.equal(c.turno.rechazados, 1);
+
+  // Cerrar turno: el corte guarda esos totales y el nuevo turno empieza en cero
+  const cerrado = await (await app.request("/api/cortes", { method: "POST", headers: { cookie } })).json();
+  assert.equal(cerrado.total, 28);
+  c = await (await app.request("/api/cortes", { headers: { cookie } })).json();
+  assert.equal(c.cortes.length, 1);
+  assert.equal(c.turno.total, 0);
+  assert.equal(c.turno.desde, cerrado.hasta);
+});
+
+test("los pagos y cortes sobreviven a un reinicio (JSONL)", async () => {
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "cab-"));
+  const a = new Store(dir);
+  a.addPago({ transactionId: "T1", code: "T1", cobroId: null, amount: 5, concept: "Pasaje", paidAt: Date.now() - 10, status: "pagado", fueraDeTiempo: false });
+  a.cerrarTurno();
+  a.addPago({ transactionId: "T2", code: "T2", cobroId: null, amount: 7, concept: "Pasaje", paidAt: Date.now(), status: "pagado", fueraDeTiempo: false });
+  const b = new Store(dir);
+  assert.deepEqual(b.listPagos().map((p) => p.transactionId), ["T2", "T1"]);
+  assert.equal(b.listCortes().length, 1);
+  assert.equal(b.listCortes()[0]!.total, 5);
+});

@@ -7,7 +7,7 @@ import { Webhook, WebhookVerificationError } from "standardwebhooks";
 import type { Config } from "./config.js";
 import { EventBus } from "./events.js";
 import { PeyError, type PeyClient } from "./pey.js";
-import { Store, type Cobro, type Pago } from "./store.js";
+import { Store, totales, type Cobro, type Pago } from "./store.js";
 import { nombreBanco } from "./bancos.js";
 
 const SESSION_COOKIE = "cab_sesion";
@@ -193,6 +193,28 @@ export function createApp(deps: Deps) {
 
   app.get("/api/pagos", requireSession, (c) => c.json(store.listPagos()));
 
+  /** Historial de un periodo. Los días los calcula el teléfono en su zona horaria. */
+  app.get("/api/pagos/historial", requireSession, (c) => {
+    const desde = Number(c.req.query("desde"));
+    const hasta = Number(c.req.query("hasta"));
+    if (!Number.isFinite(desde) || !Number.isFinite(hasta) || desde < 0 || hasta <= desde) {
+      return c.json({ error: "Periodo inválido" }, 400);
+    }
+    return c.json(store.historial(desde, hasta));
+  });
+
+  /** Cortes de caja: el turno abierto (desde el último corte) y los cortes cerrados. */
+  app.get("/api/cortes", requireSession, (c) => {
+    const desde = store.inicioTurno(now());
+    return c.json({ turno: { desde, ...totales(store.historial(desde, now() + 60_000)) }, cortes: store.listCortes() });
+  });
+
+  app.post("/api/cortes", requireSession, (c) => {
+    const corte = store.cerrarTurno(now());
+    console.info(`[corte] ${new Date(corte.desde).toISOString()} → ${new Date(corte.hasta).toISOString()} $${corte.total} (${corte.pagos} pagos)`);
+    return c.json(corte, 201);
+  });
+
   // ---------- Tiempo real ----------
 
   app.get("/api/eventos", requireSession, (c) =>
@@ -262,7 +284,8 @@ export function createApp(deps: Deps) {
       amount: Number.isFinite(amount) ? amount : 0,
       // Solo el concepto que nosotros generamos; nunca metadata del pagador.
       concept: cobro?.concept ?? cleanConcept(payload.concept),
-      paidAt: Number.isFinite(paidAtSec) && paidAtSec > 0 ? paidAtSec * 1000 : now(),
+      // Hora de pey si es razonable (±7 días); si no, la de llegada, para que el pago no se pierda del corte.
+      paidAt: Number.isFinite(paidAtSec) && Math.abs(paidAtSec * 1000 - now()) < 7 * 86_400_000 ? paidAtSec * 1000 : now(),
       status: "pagado",
       // "expirado" cuenta como vigente: el timer local pudo marcarlo antes de que llegara el aviso.
       fueraDeTiempo: !cobro || (cobro.status !== "pendiente" && cobro.status !== "expirado"),

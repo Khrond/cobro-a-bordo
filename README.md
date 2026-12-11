@@ -21,7 +21,8 @@ Proyecto para el **Hackatón México 2026**. Sitio: **https://cobroabordo.com** 
 4. Escanea el QR desde la app de tu banco (CoDi) y paga. **El cobro es real** y llega a la cuenta del titular del proyecto. Sugerimos Monto libre con **$1.00**.
 5. Al confirmarse el pago, la pantalla muestra **«Pagado #código»** en verde, vibra y suena. A los 2 s genera sola el siguiente QR con la misma tarifa, y el pago aparece en **Pagos recientes**: desliza para recorrerlos y toca dos veces para ocultarlos.
 6. Para **quitar un QR**, ráyalo con el dedo; un toque simple muestra la ayuda. Un QR quitado y luego pagado se registra como «QR anterior».
-7. Menú ☰: **Mis atajos** (agregar, editar, reordenar arrastrando; los primeros 4 salen en pantalla), **Configuración** (protegida con PIN), **Modo noche** (automático o siempre activo) y **Salir**.
+7. Menú ☰ → **Corte de caja** (con PIN): total cobrado del turno, de hoy o de 7 días; desglose por tarifa; lista de pagos; *Compartir* (texto para WhatsApp) y *CSV*. **Hacer corte** guarda el turno en el historial y abre uno nuevo; en «Cortes» se consultan los anteriores.
+8. Menú ☰: **Mis atajos** (agregar, editar, reordenar arrastrando; los primeros 4 salen en pantalla), **Configuración** (protegida con PIN), **Modo noche** (automático o siempre activo) y **Salir**.
 
 ---
 
@@ -57,7 +58,7 @@ pantalla verde, vibración, sonido      (Standard Webhooks)
 
 - **Landing:** `index.html` estático (portada en `/`), con los mismos tokens de diseño que la app.
 - **Front:** Vite + React + TypeScript en `/app/` (`app/index.html`), PWA instalable (manifest + service worker, pantalla completa, funciona sin conexión para la interfaz, Wake Lock para que la pantalla no se apague).
-- **Back:** Node 24 + [Hono](https://hono.dev), un solo proceso con estado en memoria y los últimos 100 pagos en `data/pagos.json`.
+- **Back:** Node 24 + [Hono](https://hono.dev), un solo proceso. Historial **sin límite** en archivos JSONL de solo agregar: `data/pagos.jsonl` (pagos) y `data/cortes.jsonl` (cortes de caja).
 - **Despliegue:** Docker en un VPS. El contenedor escucha solo en `127.0.0.1:8787` y el HTTPS lo pone nginx con Let's Encrypt.
 
 ```

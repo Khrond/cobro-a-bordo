@@ -8,6 +8,7 @@ import { FormAtajo } from "./components/FormAtajo";
 import { MenuLateral } from "./components/MenuLateral";
 import { PantallaAtajos } from "./components/PantallaAtajos";
 import { PantallaConfig } from "./components/PantallaConfig";
+import { PantallaCorte } from "./components/PantallaCorte";
 import { PantallaMontoLibre } from "./components/PantallaMontoLibre";
 import { PantallaPin } from "./components/PantallaPin";
 import { QrPanel } from "./components/QrPanel";
@@ -63,7 +64,9 @@ type Vista =
   | { v: "form"; atajo?: Atajo }
   | { v: "monto" }
   | { v: "config-pin" }
-  | { v: "config" };
+  | { v: "config" }
+  | { v: "corte-pin" }
+  | { v: "corte" };
 
 function Dentro({
   ruta,
@@ -162,6 +165,21 @@ function Dentro({
           }}
         />
       );
+    case "corte-pin":
+      return (
+        <PantallaPin
+          titulo="Corte de caja"
+          ruta={ruta}
+          onVolver={irCaja}
+          onPin={async (pin) => {
+            const err = await validarPin(pin);
+            if (!err) setVista({ v: "corte" });
+            return err;
+          }}
+        />
+      );
+    case "corte":
+      return <PantallaCorte ruta={ruta} onVolver={irCaja} onSesionPerdida={onSalir} />;
     case "config":
       return (
         <PantallaConfig
@@ -221,6 +239,10 @@ function Dentro({
           onAtajos={() => {
             setMenu(false);
             setVista({ v: "atajos" });
+          }}
+          onCorte={() => {
+            setMenu(false);
+            setVista({ v: "corte-pin" });
           }}
           onConfig={() => {
             setMenu(false);

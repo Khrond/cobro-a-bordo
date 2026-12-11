@@ -24,6 +24,20 @@ export interface Pago {
   banco?: string;
 }
 
+export interface Corte {
+  id: string;
+  desde: number;
+  hasta: number;
+  total: number;
+  pagos: number;
+  rechazados: number;
+}
+
+export interface EstadoCortes {
+  turno: { desde: number; total: number; pagos: number; rechazados: number };
+  cortes: Corte[];
+}
+
 export type AppEvent =
   | { type: "pago"; pago: Pago; cobro: Cobro | null }
   | { type: "cobro"; cobro: Cobro };
@@ -62,4 +76,7 @@ export const api = {
   cobro: (id: string) => call<Cobro>(`/api/cobros/${encodeURIComponent(id)}`),
   cancelar: (id: string) => call<Cobro>(`/api/cobros/${encodeURIComponent(id)}/cancelar`, { method: "POST" }),
   pagos: () => call<Pago[]>("/api/pagos"),
+  cortes: () => call<EstadoCortes>("/api/cortes"),
+  cerrarTurno: () => call<Corte>("/api/cortes", { method: "POST" }),
+  historial: (desde: number, hasta: number) => call<Pago[]>(`/api/pagos/historial?desde=${desde}&hasta=${hasta}`),
 };
