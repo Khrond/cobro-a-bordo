@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -7,6 +8,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      // El service worker solo controla la app (/app/); la landing es una página normal.
+      scope: "/app/",
       injectRegister: "auto",
       includeAssets: ["icon.svg", "privacidad.html"],
       manifest: {
@@ -14,8 +17,9 @@ export default defineConfig({
         short_name: "Cobro a Bordo",
         description: "Cobra el pasaje con CoDi desde el tablero.",
         lang: "es-MX",
-        start_url: "/",
-        scope: "/",
+        id: "/app/",
+        start_url: "/app/",
+        scope: "/app/",
         display: "fullscreen",
         display_override: ["fullscreen", "standalone"],
         orientation: "any",
@@ -29,11 +33,21 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         // La API, el SSE y el webhook nunca pasan por el service worker.
-        navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//, /^\/privacidad/],
+        navigateFallback: "/app/index.html",
+        navigateFallbackAllowlist: [/^\/app(\/|$)/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//],
         runtimeCaching: [],
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      input: {
+        landing: resolve(import.meta.dirname, "index.html"),
+        app: resolve(import.meta.dirname, "app/index.html"),
+      },
+    },
+  },
   server: {
     proxy: {
       "/api": { target: "http://localhost:8787", changeOrigin: false },

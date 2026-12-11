@@ -29,8 +29,11 @@ if (existsSync(webRoot)) {
       onFound: (_path, c) => c.header("Cache-Control", "public, max-age=31536000, immutable"),
     }),
   );
+  // La landing vive en "/" y la app en "/app/"; la app maneja sus propias pantallas.
+  app.get("/app", (c) => c.redirect("/app/", 301));
   app.use("*", serveStatic({ root: webRoot }));
-  app.get("*", serveStatic({ root: webRoot, path: "index.html" }));
+  app.get("/app/*", serveStatic({ root: webRoot, path: "app/index.html" }));
+  app.get("*", (c) => (c.req.path.startsWith("/api/") ? c.json({ error: "No existe" }, 404) : c.redirect("/", 302)));
 }
 
 startExpiryTimer(store, bus);

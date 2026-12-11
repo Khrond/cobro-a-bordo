@@ -4,7 +4,7 @@ PWA para cobrar el pasaje con **CoDi** en taxis y combis. El celular va en el ta
 el chofer toca una tarifa, aparece un **QR de cobro real generado con el API de pey**, el pasajero paga desde la
 app de su banco y la pantalla se pone verde en cuanto llega el webhook de confirmación.
 
-Proyecto para el **Hackatón México 2026**. Demo pública: **https://cobroabordo.com**
+Proyecto para el **Hackatón México 2026**. Sitio: **https://cobroabordo.com** · App: **https://cobroabordo.com/app/**
 
 > Cobro a Bordo usa CoDi a través del API de pey. No es un producto oficial de pey ni de Banco de México.
 
@@ -12,7 +12,7 @@ Proyecto para el **Hackatón México 2026**. Demo pública: **https://cobroabord
 
 ## Cómo probarlo
 
-1. Abre **https://cobroabordo.com** en el celular o en la computadora. Para instalarla como app: menú del navegador → «Agregar a pantalla de inicio».
+1. Abre **https://cobroabordo.com/app/** en el celular o en la computadora (la portada https://cobroabordo.com explica el producto). Para instalarla como app: menú del navegador → «Agregar a pantalla de inicio».
 2. Entra con el **PIN de prueba** indicado en la entrega del Portal.
 3. Aparece un QR CoDi real de «Viaje local $5.00» (el atajo con ★).
    - Toca otro atajo para cambiar la tarifa.
@@ -55,7 +55,8 @@ pantalla verde, vibración, sonido      (Standard Webhooks)
 
 ## Stack
 
-- **Front:** Vite + React + TypeScript, PWA instalable (manifest + service worker, pantalla completa, funciona sin conexión para la interfaz, Wake Lock para que la pantalla no se apague).
+- **Landing:** `index.html` estático (portada en `/`), con los mismos tokens de diseño que la app.
+- **Front:** Vite + React + TypeScript en `/app/` (`app/index.html`), PWA instalable (manifest + service worker, pantalla completa, funciona sin conexión para la interfaz, Wake Lock para que la pantalla no se apague).
 - **Back:** Node 24 + [Hono](https://hono.dev), un solo proceso con estado en memoria y los últimos 100 pagos en `data/pagos.json`.
 - **Despliegue:** Docker en un VPS. El contenedor escucha solo en `127.0.0.1:8787` y el HTTPS lo pone nginx con Let's Encrypt.
 
@@ -72,7 +73,7 @@ scripts/  cobro-prueba.ts: crea un QR real desde la terminal
 ```bash
 npm install
 npm run dev:fake          # backend con pey SIMULADO (PIN 1234), nada es real
-npx vite                  # front en http://localhost:5173
+npx vite                  # landing en http://localhost:5173 y app en /app/
 npm test                  # pruebas del servidor (firma, duplicados, expiración, privacidad)
 npm run typecheck
 ```
