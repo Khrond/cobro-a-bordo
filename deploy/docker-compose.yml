@@ -1,4 +1,12 @@
-# En el VPS:  cd deploy && cp ../.env.example .env (y llénalo) && DOMINIO=cobroabordo.com docker compose up -d --build
+# En el VPS:  cd deploy && cp ../.env.example .env (y llénalo)
+#
+# A) El VPS ya tiene un servidor web (nginx, Caddy, etc.) en 80/443:
+#      docker compose up -d --build
+#    La app queda solo en 127.0.0.1:${APP_PORT:-8787}; tu servidor web hace el HTTPS
+#    (ver deploy/nginx-cobroabordo.conf o deploy/Caddyfile).
+#
+# B) VPS limpio: además levanta Caddy con HTTPS automático:
+#      DOMINIO=cobroabordo.com docker compose --profile caddy up -d --build
 services:
   app:
     build: ..
@@ -8,10 +16,11 @@ services:
       NODE_ENV: production
     volumes:
       - datos:/data
-    expose:
-      - "8787"
+    ports:
+      - "127.0.0.1:${APP_PORT:-8787}:8787"
 
   caddy:
+    profiles: ["caddy"]
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
@@ -19,7 +28,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      DOMINIO: ${DOMINIO:?Define DOMINIO, p. ej. cobro.tudominio.mx o 1.2.3.4.sslip.io}
+      DOMINIO: ${DOMINIO:-cobroabordo.com}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
