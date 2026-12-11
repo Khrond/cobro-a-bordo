@@ -1,0 +1,38 @@
+{
+  "name": "cobro-a-bordo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:server": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "build:server": "tsc -p server/tsconfig.json",
+    "start": "node dist-server/index.js",
+    "test": "tsx --test server/**/*.test.ts",
+    "typecheck": "tsc -p server/tsconfig.json --noEmit && tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && vite build && npm run build:server",
+    "dev:web": "vite",
+    "dev:fake": "PEY_FAKE=1 PEY_API_KEY=fake PEY_WEBHOOK_SECRET=whsec_ZmFrZQ== DRIVER_PIN=1234 SESSION_SECRET=dev-solo-local DATA_DIR=./data-dev tsx watch server/index.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "standardwebhooks": "^1.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

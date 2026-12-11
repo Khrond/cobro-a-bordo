@@ -1,0 +1,19 @@
+{$DOMINIO} {
+	# Sin compresión en SSE (si no, Caddy retiene los eventos)
+	@comprimible not path /api/eventos
+	encode @comprimible zstd gzip
+
+	# SSE: sin buffer para que el aviso de pago llegue al instante
+	reverse_proxy app:8787 {
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
+
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}
