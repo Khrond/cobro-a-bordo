@@ -126,4 +126,6 @@ En un VPS sin otro servidor web puedes usar Caddy en su lugar: `DOMINIO=… dock
 
 **Servicios:** API de pey (cobros CoDi), Hetzner (servidor), Let's Encrypt (certificado), Cloudflare (DNS).
 
+**Herramientas de IA:** se usaron asistentes de IA como apoyo en la programación. Las reglas lo permiten sin obligación de declararlo; lo mencionamos por transparencia.
+
 No se usan datos reales de terceros en el repositorio, las demos ni el video.
