@@ -1,18 +1,18 @@
 import { useEffect } from "react";
 import { Icon } from "../icons";
-import type { ModoNoche } from "../preferencias";
+import type { Tema } from "../preferencias";
 
 interface Props {
   ruta: string;
-  modo: ModoNoche;
-  onModo: (m: ModoNoche) => void;
+  tema: Tema;
+  onTema: (t: Tema) => void;
   onAtajos: () => void;
   onConfig: () => void;
   onSalir: () => void;
   onCerrar: () => void;
 }
 
-export function MenuLateral({ ruta, modo, onModo, onAtajos, onConfig, onSalir, onCerrar }: Props) {
+export function MenuLateral({ ruta, tema, onTema, onAtajos, onConfig, onSalir, onCerrar }: Props) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
     window.addEventListener("keydown", esc);
@@ -54,15 +54,20 @@ export function MenuLateral({ ruta, modo, onModo, onAtajos, onConfig, onSalir, o
             <div className="menu-item columna">
               <span className="menu-item-izq">
                 <Icon name="darkMode" className="texto-primario" />
-                <span className="t-title-md">Modo noche</span>
+                <span className="t-title-md">Tema</span>
               </span>
-              <div className="segmentos">
-                <button type="button" aria-pressed={modo === "auto"} onClick={() => onModo("auto")}>
-                  Automático
-                </button>
-                <button type="button" aria-pressed={modo === "noche"} onClick={() => onModo("noche")}>
-                  Activo
-                </button>
+              <div className="segmentos tres" role="group" aria-label="Tema">
+                {(
+                  [
+                    ["auto", "Automático"],
+                    ["claro", "Claro"],
+                    ["oscuro", "Oscuro"],
+                  ] as const
+                ).map(([valor, texto]) => (
+                  <button key={valor} type="button" aria-pressed={tema === valor} onClick={() => onTema(valor)}>
+                    {texto}
+                  </button>
+                ))}
               </div>
             </div>
           </nav>

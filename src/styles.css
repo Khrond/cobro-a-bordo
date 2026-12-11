@@ -49,7 +49,10 @@ h1, h2, p { margin: 0; }
 .encabezado { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); min-height: 40px; }
 .encabezado-izq { display: flex; align-items: center; gap: var(--sm); min-width: 0; }
 .encabezado h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sin-conexion { display: inline-flex; align-items: center; gap: var(--xs); color: var(--acento); animation: parpadeo 1.2s infinite; }
+.sin-conexion { display: inline-flex; align-items: center; gap: var(--xs); color: var(--acento); font-size: 13px; font-weight: 600; }
+/* Foquito de estado: verde = en línea; amarillo parpadeando = sin red o reconectando */
+.foco { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 25%, transparent); animation: parpadeo 1.2s infinite; }
+.foco.en-linea { margin-right: var(--xs); background: var(--exito); box-shadow: 0 0 0 3px color-mix(in srgb, var(--exito) 22%, transparent), 0 0 10px color-mix(in srgb, var(--exito) 70%, transparent); animation: none; }
 
 /* ---------- Botones ---------- */
 .btn-icono {
@@ -247,6 +250,7 @@ button.qr-capa { cursor: pointer; }
 .menu-item-izq .icono { color: var(--primario); }
 .menu-abajo { display: flex; flex-direction: column; gap: var(--md); }
 .segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--xs); }
+.segmentos.tres { grid-template-columns: repeat(3, 1fr); }
 .segmentos button {
   min-height: 36px; border-radius: var(--r-md); font-size: 11px; font-weight: 500;
   background: var(--c); border: 1px solid var(--linea-var); color: var(--texto-var);
@@ -316,16 +320,39 @@ button.qr-capa { cursor: pointer; }
 
 /* ---------- Horizontal en el tablero (poca altura): QR a la izquierda ---------- */
 @media (orientation: landscape) and (max-height: 560px) {
+  /* El QR ocupa todo el alto disponible; a la derecha: encabezado, monto, atajos y pagos */
   .pantalla.caja {
-    max-width: none; display: grid; gap: var(--sm) var(--md);
-    grid-template-columns: minmax(0, 42vh) minmax(0, 1fr);
+    --alto-qr: calc(100dvh - max(var(--sm), env(safe-area-inset-top)) - max(var(--sm), env(safe-area-inset-bottom)) - 28px);
+    max-width: none; min-height: 100dvh; display: grid; gap: var(--xs) var(--lg);
+    grid-template-columns: min(var(--alto-qr), 48vw) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     grid-template-areas: "qr arriba" "qr abajo";
     align-items: start;
+    padding-left: max(var(--md), env(safe-area-inset-left));
+    padding-right: max(var(--md), env(safe-area-inset-right));
   }
-  .caja-arriba { grid-area: arriba; }
-  .caja-abajo { grid-area: abajo; }
-  .qr-columna { grid-area: qr; }
-  .banner { min-height: 72px; }
+  .qr-columna { grid-area: qr; align-self: center; }
+  .qr-marco { padding: var(--xs); border-radius: var(--r-lg); }
+  .qr-area { border-radius: var(--r-md); }
+  .qr-capa { gap: var(--sm); padding: var(--md); }
+  .qr-capa .t-title-lg { font-size: 16px; line-height: 21px; }
+  .qr-capa .t-body-md { font-size: 13px; line-height: 18px; }
+  .qr-pagado .t-display { font-size: 26px; line-height: 30px; }
+  .qr-pagado-icono { width: 64px; height: 64px; }
+  .circulo-tonal, .circulo-tonal.grande { width: 52px; height: 52px; }
+  .caja-arriba { grid-area: arriba; gap: var(--xs); }
+  .caja-abajo { grid-area: abajo; gap: var(--xs); }
+  .encabezado { min-height: 36px; }
+  .encabezado .btn-icono { width: 36px; height: 36px; }
+  .banner { min-height: 64px; }
+  .banner .t-display { font-size: 28px; line-height: 30px; }
+  .stepper { width: 56px; }
+  .cuadricula { grid-auto-rows: minmax(60px, auto); gap: var(--xs); }
+  .atajo { padding: var(--xs) var(--sm); }
+  .atajo.sel, .atajo.punteado { padding: calc(var(--xs) - 1px) calc(var(--sm) - 1px); }
+  .atajo-monto.t-headline-md { font-size: 18px; line-height: 22px; }
+  .rueda-frente, .rueda.vacia { min-height: 44px; }
+  .rueda-asomo.d2 { display: none; }
 }
 /* Tableta o escritorio: centrado, el QR no crece de más */
 @media (min-width: 900px) and (min-height: 700px) {

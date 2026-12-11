@@ -14,7 +14,7 @@ import { QrPanel } from "./components/QrPanel";
 import { RuedaPagos } from "./components/RuedaPagos";
 import { desbloquearAudio, mantenerPantalla } from "./feedback";
 import { Icon } from "./icons";
-import { cargarRuta, guardarRuta, useTema } from "./preferencias";
+import { cargarRuta, guardarRuta, useEnLinea, useTema } from "./preferencias";
 import { useCaja } from "./useCaja";
 
 type Sesion = "revisando" | "fuera" | "dentro";
@@ -68,7 +68,7 @@ type Vista =
 function Dentro({
   ruta,
   setRuta,
-  tema: [modo, setModo],
+  tema: [tema, setTema],
   onSalir,
 }: {
   ruta: string;
@@ -77,6 +77,7 @@ function Dentro({
   onSalir: () => void;
 }) {
   const caja = useCaja(onSalir);
+  const hayRed = useEnLinea();
   const [atajos, setAtajosState] = useState<Atajo[]>(cargarAtajos);
   const [vista, setVista] = useState<Vista>({ v: "caja" });
   const [menu, setMenu] = useState(false);
@@ -184,9 +185,12 @@ function Dentro({
           etiquetaIcono="Abrir menú"
           onIcono={() => setMenu(true)}
           derecha={
-            !caja.conectado && (
-              <span className="sin-conexion">
-                <Icon name="wifiOff" size={16} /> Reconectando…
+            hayRed && caja.conectado ? (
+              <span className="foco en-linea" role="status" aria-label="En línea" title="En línea" />
+            ) : (
+              <span className="sin-conexion" role="status">
+                <span className="foco" aria-hidden="true" />
+                <Icon name="wifiOff" size={16} /> {hayRed ? "Reconectando…" : "Sin conexión"}
               </span>
             )
           }
@@ -211,8 +215,8 @@ function Dentro({
       {menu && (
         <MenuLateral
           ruta={ruta}
-          modo={modo}
-          onModo={setModo}
+          tema={tema}
+          onTema={setTema}
           onCerrar={() => setMenu(false)}
           onAtajos={() => {
             setMenu(false);
