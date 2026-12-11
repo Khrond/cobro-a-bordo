@@ -27,6 +27,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
         // La API, el SSE y el webhook nunca pasan por el service worker.
         navigateFallbackDenylist: [/^\/api\//, /^\/webhooks\//, /^\/privacidad/],
         runtimeCaching: [],

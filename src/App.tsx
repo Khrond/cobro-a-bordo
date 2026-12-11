@@ -1,19 +1,37 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "./api";
-import { ATAJOS_INICIALES, cargarAtajos, guardarAtajos, type Atajo, type Tarifa } from "./atajos";
-import { EditorAtajos } from "./components/EditorAtajos";
-import { Pin } from "./components/Pin";
+import { ATAJOS_INICIALES, cargarAtajos, guardarAtajos, nombreAtajo, type Atajo, type Tarifa } from "./atajos";
+import { BannerCobro } from "./components/BannerCobro";
+import { CuadriculaAtajos } from "./components/CuadriculaAtajos";
+import { Encabezado } from "./components/Encabezado";
+import { FormAtajo } from "./components/FormAtajo";
+import { MenuLateral } from "./components/MenuLateral";
+import { PantallaAtajos } from "./components/PantallaAtajos";
+import { PantallaConfig } from "./components/PantallaConfig";
+import { PantallaMontoLibre } from "./components/PantallaMontoLibre";
+import { PantallaPin } from "./components/PantallaPin";
 import { QrPanel } from "./components/QrPanel";
-import { Recientes } from "./components/Recientes";
-import { Tarifas } from "./components/Tarifas";
-import { Teclado } from "./components/Teclado";
+import { RuedaPagos } from "./components/RuedaPagos";
 import { desbloquearAudio, mantenerPantalla } from "./feedback";
+import { Icon } from "./icons";
+import { cargarRuta, guardarRuta, useTema } from "./preferencias";
 import { useCaja } from "./useCaja";
 
 type Sesion = "revisando" | "fuera" | "dentro";
 
+async function validarPin(pin: string): Promise<string | null> {
+  try {
+    await api.entrar(pin);
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : "No se pudo validar el PIN";
+  }
+}
+
 export function App() {
   const [sesion, setSesion] = useState<Sesion>("revisando");
+  const [ruta, setRuta] = useState(cargarRuta);
+  const tema = useTema();
 
   useEffect(() => {
     api.sesion().then(
@@ -22,20 +40,60 @@ export function App() {
     );
   }, []);
 
-  if (sesion === "revisando") return <main className="pantalla-pin" aria-busy="true" />;
-  if (sesion === "fuera") return <Pin onEntrar={() => setSesion("dentro")} />;
-  return <Caja onSalir={() => setSesion("fuera")} />;
+  if (sesion === "revisando") return <main className="pantalla" aria-busy="true" />;
+  if (sesion === "fuera") {
+    return (
+      <PantallaPin
+        titulo="Cobro a Bordo"
+        ruta={ruta}
+        onPin={async (pin) => {
+          const err = await validarPin(pin);
+          if (!err) setSesion("dentro");
+          return err;
+        }}
+      />
+    );
+  }
+  return <Dentro ruta={ruta} setRuta={setRuta} tema={tema} onSalir={() => setSesion("fuera")} />;
 }
 
-function Caja({ onSalir }: { onSalir: () => void }) {
+type Vista =
+  | { v: "caja" }
+  | { v: "atajos" }
+  | { v: "form"; atajo?: Atajo }
+  | { v: "monto" }
+  | { v: "config-pin" }
+  | { v: "config" };
+
+function Dentro({
+  ruta,
+  setRuta,
+  tema: [modo, setModo],
+  onSalir,
+}: {
+  ruta: string;
+  setRuta: (r: string) => void;
+  tema: ReturnType<typeof useTema>;
+  onSalir: () => void;
+}) {
   const caja = useCaja(onSalir);
-  const [atajos, setAtajos] = useState<Atajo[]>(() => cargarAtajos());
-  const [hoja, setHoja] = useState<"teclado" | "atajos" | null>(null);
+  const [atajos, setAtajosState] = useState<Atajo[]>(cargarAtajos);
+  const [vista, setVista] = useState<Vista>({ v: "caja" });
+  const [menu, setMenu] = useState(false);
+
+  const setAtajos = (a: Atajo[]) => {
+    guardarAtajos(a);
+    setAtajosState(a);
+  };
 
   useEffect(() => mantenerPantalla(), []);
-  useEffect(() => caja.arrancar(atajos[0] ?? ATAJOS_INICIALES[0]!), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al entrar: QR listo con la última tarifa o el atajo predeterminado (★).
+  useEffect(() => {
+    const pred = atajos[0] ?? ATAJOS_INICIALES[0]!;
+    caja.arrancar({ nombre: nombreAtajo(pred), monto: pred.monto, cantidad: 1 });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const elegir = useCallback(
+  const cobrar = useCallback(
     (t: Tarifa) => {
       desbloquearAudio();
       void caja.cobrar(t);
@@ -48,61 +106,123 @@ function Caja({ onSalir }: { onSalir: () => void }) {
     onSalir();
   };
 
-  return (
-    <main className="caja">
-      <header className="barra">
-        <div className="marca">
-          <img src="/icon.svg" alt="" width={28} height={28} />
-          <span>Cobro a Bordo</span>
-        </div>
-        <span className={`conexion ${caja.conectado ? "ok" : "caida"}`} title={caja.conectado ? "Conectado" : "Reconectando…"}>
-          {caja.conectado ? "En línea" : "Reconectando…"}
-        </span>
-      </header>
+  const irCaja = () => setVista({ v: "caja" });
 
-      <QrPanel
-        fase={caja.fase}
-        cobro={caja.cobro}
-        tarifa={caja.tarifa}
-        error={caja.error}
-        onCancelar={() => void caja.cancelar()}
-        onReintentar={caja.reintentar}
-      />
-
-      <div className="controles">
-        <Tarifas
+  switch (vista.v) {
+    case "atajos":
+      return (
+        <PantallaAtajos
+          ruta={ruta}
           atajos={atajos}
-          activa={caja.tarifa}
-          onElegir={elegir}
-          onMontoLibre={() => setHoja("teclado")}
-          onEditar={() => setHoja("atajos")}
+          onOrdenar={setAtajos}
+          onEditar={(a) => setVista({ v: "form", atajo: a })}
+          onAnadir={() => setVista({ v: "form" })}
+          onVolver={irCaja}
         />
-        <Recientes pagos={caja.pagos} />
-        <footer className="pie">
-          <a href="/privacidad.html">Aviso de privacidad</a>
-          <button className="btn-texto" onClick={salir}>Salir</button>
-        </footer>
+      );
+    case "form":
+      return (
+        <FormAtajo
+          ruta={ruta}
+          atajo={vista.atajo}
+          onVolver={() => setVista({ v: "atajos" })}
+          onEliminar={(a) => {
+            setAtajos(atajos.filter((x) => x.id !== a.id));
+            setVista({ v: "atajos" });
+          }}
+          onGuardar={(a) => {
+            const existe = atajos.some((x) => x.id === a.id);
+            setAtajos(existe ? atajos.map((x) => (x.id === a.id ? a : x)) : [...atajos, a]);
+            setVista({ v: "atajos" });
+          }}
+        />
+      );
+    case "monto":
+      return (
+        <PantallaMontoLibre
+          ruta={ruta}
+          onVolver={irCaja}
+          onCobrar={(monto) => {
+            irCaja();
+            cobrar({ nombre: "Monto libre", monto, cantidad: 1 });
+          }}
+        />
+      );
+    case "config-pin":
+      return (
+        <PantallaPin
+          titulo="Configuración"
+          ruta={ruta}
+          onVolver={irCaja}
+          onPin={async (pin) => {
+            const err = await validarPin(pin);
+            if (!err) setVista({ v: "config" });
+            return err;
+          }}
+        />
+      );
+    case "config":
+      return (
+        <PantallaConfig
+          ruta={ruta}
+          onVolver={irCaja}
+          onGuardar={(r) => {
+            guardarRuta(r);
+            setRuta(cargarRuta());
+            irCaja();
+          }}
+        />
+      );
+  }
+
+  return (
+    <main className="pantalla caja">
+      <div className="caja-arriba">
+        <Encabezado
+          titulo={ruta}
+          icono="menu"
+          etiquetaIcono="Abrir menú"
+          onIcono={() => setMenu(true)}
+          derecha={
+            !caja.conectado && (
+              <span className="sin-conexion">
+                <Icon name="wifiOff" size={16} /> Reconectando…
+              </span>
+            )
+          }
+        />
+        <BannerCobro fase={caja.fase} tarifa={caja.tarifa} onCantidad={caja.cambiarCantidad} />
       </div>
 
-      {hoja && <div className="velo" onClick={() => setHoja(null)} />}
-      {hoja === "teclado" && (
-        <Teclado
-          onCerrar={() => setHoja(null)}
-          onCobrar={(monto) => {
-            setHoja(null);
-            elegir({ ruta: "Monto libre", monto });
-          }}
-        />
-      )}
-      {hoja === "atajos" && (
-        <EditorAtajos
+      <QrPanel fase={caja.fase} cobro={caja.cobro} error={caja.error} onRetirar={() => void caja.cancelar()} onReintentar={caja.reintentar} />
+
+      <div className="caja-abajo">
+        <CuadriculaAtajos
           atajos={atajos}
-          onCerrar={() => setHoja(null)}
-          onGuardar={(nuevos) => {
-            guardarAtajos(nuevos);
-            setAtajos(nuevos);
-            setHoja(null);
+          activa={caja.tarifa}
+          apagados={caja.fase === "pagado"}
+          onElegir={(a) => cobrar({ nombre: nombreAtajo(a), monto: a.monto, cantidad: 1 })}
+          onAnadir={() => setVista({ v: "form" })}
+          onMontoLibre={() => setVista({ v: "monto" })}
+        />
+        <RuedaPagos pagos={caja.pagos} />
+      </div>
+
+      {menu && (
+        <MenuLateral
+          ruta={ruta}
+          modo={modo}
+          onModo={setModo}
+          onCerrar={() => setMenu(false)}
+          onAtajos={() => {
+            setMenu(false);
+            setVista({ v: "atajos" });
           }}
+          onConfig={() => {
+            setMenu(false);
+            setVista({ v: "config-pin" });
+          }}
+          onSalir={salir}
         />
       )}
     </main>

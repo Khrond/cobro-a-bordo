@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type AppEvent, type Cobro, type Pago } from "./api";
-import { cargarTarifa, concepto, guardarTarifa, type Tarifa } from "./atajos";
+import { cargarTarifa, concepto, guardarTarifa, MONTO_MAXIMO, total, type Tarifa } from "./atajos";
 import { avisarPago, avisarRechazo } from "./feedback";
 
 export type Fase = "sin-cobro" | "cargando" | "listo" | "pagado" | "expirado" | "cancelado" | "error";
 
 const MS_PAGADO = 2000;
+const MS_RETIRADO = 2500;
+const MS_CANTIDAD = 700;
+const MAX_PASAJEROS = 20;
 
 function unirPagos(actuales: Pago[], nuevos: Pago[]) {
   const vistos = new Set<string>();
@@ -29,6 +32,7 @@ export function useCaja(onSesionPerdida: () => void) {
   const tarifaRef = useRef<Tarifa | null>(tarifa);
   const solicitud = useRef(0);
   const timerSiguiente = useRef<number | undefined>(undefined);
+  const timerCantidad = useRef<number | undefined>(undefined);
   const sesionPerdida = useRef(onSesionPerdida);
   sesionPerdida.current = onSesionPerdida;
 
@@ -53,6 +57,7 @@ export function useCaja(onSesionPerdida: () => void) {
   const cobrar = useCallback(
     async (t: Tarifa) => {
       window.clearTimeout(timerSiguiente.current);
+      window.clearTimeout(timerCantidad.current);
       const anterior = cobroRef.current;
       if (anterior && faseRef.current === "listo") {
         // El QR anterior sigue siendo pagable en CoDi; lo marcamos cancelado para identificar pagos tardíos.
@@ -66,7 +71,7 @@ export function useCaja(onSesionPerdida: () => void) {
       cambiarFase("cargando");
       const mia = ++solicitud.current;
       try {
-        const nuevo = await api.crearCobro(t.monto, concepto(t));
+        const nuevo = await api.crearCobro(total(t), concepto(t));
         if (mia !== solicitud.current) return; // llegó otra tarifa mientras tanto
         cambiarCobro(nuevo);
         cambiarFase("listo");
@@ -92,7 +97,8 @@ export function useCaja(onSesionPerdida: () => void) {
       avisarPago();
       window.clearTimeout(timerSiguiente.current);
       timerSiguiente.current = window.setTimeout(() => {
-        if (faseRef.current === "pagado" && tarifaRef.current) void cobrar(tarifaRef.current);
+        // El siguiente pasajero normalmente paga solo: misma tarifa, cantidad 1.
+        if (faseRef.current === "pagado" && tarifaRef.current) void cobrar({ ...tarifaRef.current, cantidad: 1 });
       }, MS_PAGADO);
       return true;
     },
@@ -104,10 +110,23 @@ export function useCaja(onSesionPerdida: () => void) {
     window.clearTimeout(timerSiguiente.current);
     solicitud.current++;
     if (!actual || faseRef.current !== "listo") {
-      cambiarFase(actual ? "cancelado" : "sin-cobro");
+      // Nada pagable en pantalla (expirado, error, cargando): directo a "sin cobro".
+      window.clearTimeout(timerCantidad.current);
+      cambiarCobro(null);
+      tarifaRef.current = null;
+      setTarifa(null);
+      cambiarFase("sin-cobro");
       return;
     }
     cambiarFase("cancelado");
+    // "QR retirado" unos segundos y luego pantalla sin cobro.
+    timerSiguiente.current = window.setTimeout(() => {
+      if (faseRef.current !== "cancelado") return;
+      cambiarCobro(null);
+      tarifaRef.current = null;
+      setTarifa(null);
+      cambiarFase("sin-cobro");
+    }, MS_RETIRADO);
     try {
       const c = await api.cancelar(actual.id);
       // Si el pago ganó la carrera a "Cancelar", el servidor lo dice y mostramos Pagado.
@@ -116,6 +135,27 @@ export function useCaja(onSesionPerdida: () => void) {
       if (err instanceof ApiError && err.status === 401) sesionPerdida.current();
     }
   }, [marcarPagado]);
+
+  /** −/+ pasajeros: el QR viejo se retira de inmediato (no debe pagarse con el monto anterior) y el nuevo se pide al dejar de tocar. */
+  const cambiarCantidad = useCallback(
+    (delta: number) => {
+      const t = tarifaRef.current;
+      if (!t || faseRef.current === "pagado" || faseRef.current === "sin-cobro" || faseRef.current === "cancelado") return;
+      const cantidad = Math.min(MAX_PASAJEROS, Math.max(1, t.cantidad + delta));
+      if (cantidad === t.cantidad || total({ ...t, cantidad }) > MONTO_MAXIMO) return;
+      const nueva = { ...t, cantidad };
+      const anterior = cobroRef.current;
+      if (anterior && faseRef.current === "listo") void api.cancelar(anterior.id).catch(() => {});
+      solicitud.current++;
+      tarifaRef.current = nueva;
+      setTarifa(nueva);
+      cambiarCobro(null);
+      cambiarFase("cargando");
+      window.clearTimeout(timerCantidad.current);
+      timerCantidad.current = window.setTimeout(() => void cobrar(nueva), MS_CANTIDAD);
+    },
+    [cobrar],
+  );
 
   const onEvento = useCallback(
     (ev: AppEvent) => {
@@ -223,7 +263,13 @@ export function useCaja(onSesionPerdida: () => void) {
     [cobrar],
   );
 
-  useEffect(() => () => window.clearTimeout(timerSiguiente.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timerSiguiente.current);
+      window.clearTimeout(timerCantidad.current);
+    },
+    [],
+  );
 
-  return { tarifa, cobro, fase, error, pagos, conectado, cobrar, cancelar, reintentar, arrancar };
+  return { tarifa, cobro, fase, error, pagos, conectado, cobrar, cancelar, reintentar, arrancar, cambiarCantidad };
 }

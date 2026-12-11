@@ -1,0 +1,81 @@
+import { useEffect } from "react";
+import { Icon } from "../icons";
+import type { ModoNoche } from "../preferencias";
+
+interface Props {
+  ruta: string;
+  modo: ModoNoche;
+  onModo: (m: ModoNoche) => void;
+  onAtajos: () => void;
+  onConfig: () => void;
+  onSalir: () => void;
+  onCerrar: () => void;
+}
+
+export function MenuLateral({ ruta, modo, onModo, onAtajos, onConfig, onSalir, onCerrar }: Props) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onCerrar]);
+
+  return (
+    <>
+      <div className="velo" onClick={onCerrar} />
+      <aside className="menu" aria-label="Menú principal">
+        <div className="menu-arriba">
+          <div className="menu-cabeza">
+            <div className="menu-titulo">
+              <span className="t-headline-md">Cobro a Bordo · {ruta}</span>
+              <span className="t-label-sm texto-primario">Operador en turno</span>
+            </div>
+            <button type="button" className="btn-icono chico" aria-label="Cerrar menú" onClick={onCerrar}>
+              <Icon name="close" />
+            </button>
+          </div>
+
+          <nav className="menu-lista">
+            <button type="button" className="menu-item tonal" onClick={onAtajos}>
+              <span className="menu-item-izq">
+                <Icon name="bookmarks" />
+                <span className="t-title-md">Mis atajos</span>
+              </span>
+              <Icon name="chevronRight" size={18} />
+            </button>
+
+            <button type="button" className="menu-item" onClick={onConfig}>
+              <span className="menu-item-izq">
+                <Icon name="settings" className="texto-var" />
+                <span className="t-title-md">Configuración</span>
+              </span>
+              <Icon name="lock" size={18} className="texto-acento" />
+            </button>
+
+            <div className="menu-item columna">
+              <span className="menu-item-izq">
+                <Icon name="darkMode" className="texto-primario" />
+                <span className="t-title-md">Modo noche</span>
+              </span>
+              <div className="segmentos">
+                <button type="button" aria-pressed={modo === "auto"} onClick={() => onModo("auto")}>
+                  Automático
+                </button>
+                <button type="button" aria-pressed={modo === "noche"} onClick={() => onModo("noche")}>
+                  Activo
+                </button>
+              </div>
+            </div>
+          </nav>
+        </div>
+
+        <div className="menu-abajo">
+          <a className="t-label-sm texto-var" href="/privacidad.html">Aviso de privacidad</a>
+          <button type="button" className="btn-tonal error ancho" onClick={onSalir}>
+            <Icon name="logout" />
+            <span className="t-title-md">Salir</span>
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}

@@ -130,8 +130,10 @@ test("webhook con firma válida marca pagado, emite evento y deduplica", async (
   assert.ok(ev && ev.type === "pago");
   assert.equal(ev.pago.code, "XNV");
   assert.equal(ev.pago.fueraDeTiempo, false);
+  assert.equal(ev.pago.banco, "BBVA");
   // No se guarda metadata del pagador
-  assert.ok(!JSON.stringify(store.listPagos()).includes("clabe"));
+  const guardado = JSON.stringify(store.listPagos());
+  assert.ok(!guardado.includes("clabe") && !guardado.includes("000000000000000000"));
 
   const again = await app.request("/webhooks/pey", signed(payload, SECRET, "msg_2"));
   assert.deepEqual(await again.json(), { ok: true, duplicado: true });

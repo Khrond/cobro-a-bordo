@@ -30,6 +30,8 @@ export interface Pago {
   status: "pagado" | "rechazado";
   /** Llegó para un QR ya cobrado, cancelado o expirado (el QR admite varios pagos). */
   fueraDeTiempo: boolean;
+  /** Solo el nombre del banco emisor (p. ej. "BBVA"), si se reconoce el código. */
+  banco?: string;
 }
 
 const MAX_PAGOS = 100;

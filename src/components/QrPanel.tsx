@@ -1,25 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import type { Cobro } from "../api";
-import type { Tarifa } from "../atajos";
-import { money } from "../format";
+import { Icon } from "../icons";
 import type { Fase } from "../useCaja";
 
 interface Props {
   fase: Fase;
   cobro: Cobro | null;
-  tarifa: Tarifa | null;
   error: string | null;
-  onCancelar: () => void;
+  onRetirar: () => void;
   onReintentar: () => void;
 }
+
+type Punto = { x: number; y: number };
 
 function useQrSvg(text: string | undefined) {
   const [svg, setSvg] = useState<string | null>(null);
   useEffect(() => {
     if (!text) return setSvg(null);
     let vivo = true;
-    QRCode.toString(text, { type: "svg", errorCorrectionLevel: "M", margin: 2, color: { dark: "#000000", light: "#ffffff" } })
+    QRCode.toString(text, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#000000", light: "#ffffff" } })
       .then((s) => vivo && setSvg(s))
       .catch(() => vivo && setSvg(null));
     return () => {
@@ -36,85 +36,187 @@ function useRestante(expiresAt: number | undefined, activo: boolean) {
     const id = window.setInterval(() => setTick((t) => t + 1), 1000);
     return () => window.clearInterval(id);
   }, [activo]);
-  if (!expiresAt) return null;
+  if (!expiresAt || !activo) return null;
   const s = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function QrPanel({ fase, cobro, tarifa, error, onCancelar, onReintentar }: Props) {
+/**
+ * ¿El trazo es un "rayón"? Recorrido largo respecto al ancho del QR y al menos dos
+ * cambios de dirección horizontal: un toque o un desliz accidental no retiran el cobro.
+ */
+export function esRayon(pts: Punto[]) {
+  if (pts.length < 6) return false;
+  let largo = 0;
+  let giros = 0;
+  let dirPrev = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i]!.x - pts[i - 1]!.x;
+    const dy = pts[i]!.y - pts[i - 1]!.y;
+    largo += Math.hypot(dx, dy);
+    if (Math.abs(dx) > 0.8) {
+      const dir = Math.sign(dx);
+      if (dirPrev && dir !== dirPrev) giros++;
+      dirPrev = dir;
+    }
+  }
+  return largo > 120 && giros >= 2; // unidades: % del ancho del QR
+}
+
+export function QrPanel({ fase, cobro, error, onRetirar, onReintentar }: Props) {
   const svg = useQrSvg(cobro?.qrString);
   const restante = useRestante(cobro?.expiresAt, fase === "listo");
-  const monto = cobro?.amount ?? tarifa?.monto;
+  const [trazo, setTrazo] = useState<Punto[]>([]);
+  const trazoRef = useRef<Punto[]>([]);
+  const [pista, setPista] = useState(false);
+  const area = useRef<HTMLDivElement>(null);
+  const dibujando = useRef(false);
+
+  const fijarTrazo = (t: Punto[]) => {
+    trazoRef.current = t;
+    setTrazo(t);
+  };
+
+  // Nuevo QR o cambio de estado: limpia rayón (salvo al retirar) y pista.
+  useEffect(() => {
+    if (fase !== "cancelado") fijarTrazo([]);
+    setPista(false);
+  }, [cobro?.id, fase]);
+
+  useEffect(() => {
+    if (!pista) return;
+    const id = window.setTimeout(() => setPista(false), 2500);
+    return () => window.clearTimeout(id);
+  }, [pista]);
+
+  const punto = (e: React.PointerEvent): Punto => {
+    const r = area.current!.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 };
+  };
+
+  const puedeRayar = fase === "listo";
+  const onDown = (e: React.PointerEvent) => {
+    if (!puedeRayar) return;
+    dibujando.current = true;
+    try {
+      area.current?.setPointerCapture(e.pointerId);
+    } catch {
+      /* algunos navegadores no permiten capturar este puntero */
+    }
+    setPista(false);
+    fijarTrazo([punto(e)]);
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (!dibujando.current) return;
+    fijarTrazo([...trazoRef.current, punto(e)]);
+  };
+  const onUp = () => {
+    if (!dibujando.current) return;
+    dibujando.current = false;
+    if (esRayon(trazoRef.current)) {
+      onRetirar();
+    } else {
+      fijarTrazo([]);
+      setPista(true); // un toque solo enseña el gesto
+    }
+  };
+
+  const pagado = fase === "pagado";
 
   return (
-    <section className={`qr-panel fase-${fase}`} aria-live="polite" data-cobro={cobro?.id}>
-      <div className="monto-fila">
-        <div className="monto">{monto !== undefined && fase !== "sin-cobro" ? money(monto) : "—"}</div>
-        <div className="ruta">{tarifa?.ruta ?? "Elige una tarifa"}</div>
-      </div>
+    <div className="qr-columna">
+      <section className={`qr-marco fase-${fase}`} aria-label="Código QR de cobro">
+        {pagado ? (
+          <div className="qr-pagado" role="status">
+            <div className="qr-pagado-icono">
+              <Icon name="checkCircleFill" size={56} />
+            </div>
+            <span className="t-display tabular">Pagado{cobro?.code ? ` #${cobro.code}` : ""}</span>
+          </div>
+        ) : (
+          <div
+            ref={area}
+            className={`qr-area ${puedeRayar ? "rayable" : ""}`}
+            data-cobro={cobro?.id}
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+          >
+            {svg && (fase === "listo" || fase === "cancelado" || fase === "expirado") && (
+              <div className="qr-img" dangerouslySetInnerHTML={{ __html: svg }} />
+            )}
 
-      <div className="qr-marco">
-        {fase === "cargando" && <div className="qr-cargando" aria-label="Generando QR"><span /></div>}
+            {trazo.length > 1 && (
+              <svg className="qr-rayon" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <polyline points={trazo.map((p) => `${p.x},${p.y}`).join(" ")} />
+              </svg>
+            )}
 
-        {svg && (fase === "listo" || fase === "pagado" || fase === "expirado" || fase === "cancelado") && (
-          <div className="qr-img" dangerouslySetInnerHTML={{ __html: svg }} />
-        )}
+            {fase === "cancelado" && (
+              <div className="qr-capa sutil">
+                <span className="t-title-lg">QR retirado</span>
+              </div>
+            )}
 
-        {fase === "cancelado" && (
-          <svg className="qr-tache" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="6" y1="6" x2="94" y2="94" />
-            <line x1="94" y1="6" x2="6" y2="94" />
-          </svg>
-        )}
+            {pista && fase === "listo" && (
+              <div className="qr-capa">
+                <div className="pista-dibujo">
+                  <svg width="180" height="96" viewBox="0 0 180 96" fill="none" aria-hidden="true">
+                    <path d="M18 76 C 48 20, 72 80, 102 22 C 122 68, 144 26, 164 62" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <Icon name="gesture" size={40} className="pista-mano" />
+                </div>
+                <span className="t-title-lg">Raya el QR para quitarlo</span>
+                <span className="t-label-sm texto-var">Si ya fue pagado: "QR retirado"</span>
+              </div>
+            )}
 
-        {fase === "pagado" && (
-          <div className="qr-capa pagado" role="status">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            <strong>Pagado</strong>
-            {cobro?.code && <span className="codigo">#{cobro.code}</span>}
+            {fase === "cargando" && (
+              <div className="qr-capa">
+                <div className="spinner" />
+                <span className="t-title-lg">Solicitando QR, espere por favor.</span>
+              </div>
+            )}
+
+            {fase === "sin-cobro" && (
+              <div className="qr-capa baja">
+                <div className="circulo-tonal grande">
+                  <Icon name="qrCodeScanner" size={40} />
+                </div>
+                <span className="t-title-lg">Nada por cobrar · toca un atajo</span>
+              </div>
+            )}
+
+            {fase === "expirado" && (
+              <button type="button" className="qr-capa" onClick={onReintentar}>
+                <div className="circulo-tonal">
+                  <Icon name="schedule" size={32} />
+                </div>
+                <span className="t-title-lg">QR expirado</span>
+                <span className="t-body-md texto-var">Toca para generar otro</span>
+              </button>
+            )}
+
+            {fase === "error" && (
+              <div className="qr-capa">
+                <div className="circulo-tonal error">
+                  <Icon name="cancel" size={32} />
+                </div>
+                <span className="t-title-lg">No se generó el QR</span>
+                <span className="t-body-md texto-var">{error ?? "Intenta de nuevo"}</span>
+                <button type="button" className="btn-tonal error compacto" onClick={onReintentar}>
+                  Reintentar
+                </button>
+              </div>
+            )}
           </div>
         )}
-
-        {fase === "expirado" && (
-          <button className="qr-capa expirado" onClick={onReintentar}>
-            <strong>QR expirado</strong>
-            <span>Toca para generar otro</span>
-          </button>
-        )}
-
-        {fase === "sin-cobro" && (
-          <div className="qr-capa vacio">
-            <strong>Sin cobro</strong>
-            <span>Toca una tarifa para generar el QR</span>
-          </div>
-        )}
-
-        {fase === "error" && (
-          <button className="qr-capa error" onClick={onReintentar}>
-            <strong>No se generó el QR</strong>
-            <span>{error ?? "Intenta de nuevo"}</span>
-            <span className="accion">Reintentar</span>
-          </button>
-        )}
-      </div>
-
-      <div className="qr-pie">
-        {fase === "listo" && (
-          <>
-            <span className="estado-pill listo">Listo para pagar · {restante}</span>
-            <button className="btn-cancelar" onClick={onCancelar}>Cancelar</button>
-          </>
-        )}
-        {fase === "cancelado" && (
-          <>
-            <span className="estado-pill cancelado">Cobro cancelado</span>
-            <button className="btn-cancelar" onClick={onReintentar}>Nuevo QR</button>
-          </>
-        )}
-        {fase === "cargando" && <span className="estado-pill">Generando QR…</span>}
-        {fase === "pagado" && <span className="estado-pill pagado">Siguiente QR en un momento…</span>}
-        {(fase === "listo" || fase === "cargando") && <span className="funciona">Funciona con CoDi</span>}
-      </div>
-    </section>
+      </section>
+      <p className="t-body-md texto-var centrado">
+        Escanea desde la app de tu banco · CoDi
+        {restante && ` · ${restante}`}
+      </p>
+    </div>
   );
 }

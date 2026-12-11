@@ -8,6 +8,7 @@ import type { Config } from "./config.js";
 import { EventBus } from "./events.js";
 import { PeyError, type PeyClient } from "./pey.js";
 import { Store, type Cobro, type Pago } from "./store.js";
+import { nombreBanco } from "./bancos.js";
 
 const SESSION_COOKIE = "cab_sesion";
 const SESSION_DAYS = 30;
@@ -265,6 +266,7 @@ export function createApp(deps: Deps) {
       status: "pagado",
       // "expirado" cuenta como vigente: el timer local pudo marcarlo antes de que llegara el aviso.
       fueraDeTiempo: !cobro || (cobro.status !== "pendiente" && cobro.status !== "expirado"),
+      banco: nombreBanco(payload.metadata?.bankCode),
     };
 
     if (cobro && (cobro.status === "pendiente" || cobro.status === "expirado")) {

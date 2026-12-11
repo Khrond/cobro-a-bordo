@@ -33,6 +33,7 @@ export function fakeRoutes(app: Hono, store: Store, bus: EventBus) {
       paidAt: Date.now(),
       status: (c.req.query("rechazado") ? "rechazado" : "pagado") as "pagado" | "rechazado",
       fueraDeTiempo: !cobro || (cobro.status !== "pendiente" && cobro.status !== "expirado"),
+      banco: ["BBVA", "Santander", "Banorte", "Nu", undefined][Math.floor(Math.random() * 5)],
     };
     if (cobro && (cobro.status === "pendiente" || cobro.status === "expirado") && pago.status === "pagado") {
       cobro.status = "pagado";

@@ -17,6 +17,9 @@
     "dev:fake": "PEY_FAKE=1 PEY_API_KEY=fake PEY_WEBHOOK_SECRET=whsec_ZmFrZQ== DRIVER_PIN=1234 SESSION_SECRET=dev-solo-local DATA_DIR=./data-dev tsx watch server/index.ts"
   },
   "dependencies": {
+    "@fontsource/fira-code": "^5.3.1",
+    "@fontsource/radio-canada-big": "^5.3.1",
+    "@fontsource/red-hat-text": "^5.3.1",
     "@hono/node-server": "^2.1.11",
     "hono": "^5.0.1",
     "qrcode": "^1.5.4",
@@ -25,6 +28,7 @@
     "standardwebhooks": "^1.4.2"
   },
   "devDependencies": {
+    "@material-symbols/svg-400": "^0.50.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",

@@ -21,6 +21,7 @@ export interface Pago {
   paidAt: number;
   status: "pagado" | "rechazado";
   fueraDeTiempo: boolean;
+  banco?: string;
 }
 
 export type AppEvent =
