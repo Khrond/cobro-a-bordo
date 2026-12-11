@@ -249,6 +249,7 @@ button.qr-capa { cursor: pointer; }
 .menu-item-izq { display: flex; align-items: center; gap: var(--md); }
 .menu-item-izq .icono { color: var(--primario); }
 .menu-abajo { display: flex; flex-direction: column; gap: var(--md); }
+.menu-enlaces { display: flex; justify-content: space-between; gap: var(--md); }
 .segmentos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--xs); }
 .segmentos.tres { grid-template-columns: repeat(3, 1fr); }
 .segmentos button {
@@ -324,9 +325,10 @@ button.qr-capa { cursor: pointer; }
   .pantalla.caja {
     --alto-qr: calc(100dvh - max(var(--sm), env(safe-area-inset-top)) - max(var(--sm), env(safe-area-inset-bottom)) - 28px);
     max-width: none; min-height: 100dvh; display: grid; gap: var(--xs) var(--lg);
-    grid-template-columns: min(var(--alto-qr), 48vw) minmax(0, 1fr);
+    /* Volante a la izquierda: botones del lado del conductor, QR del lado del pasajero */
+    grid-template-columns: minmax(0, 1fr) min(var(--alto-qr), 48vw);
     grid-template-rows: auto 1fr;
-    grid-template-areas: "qr arriba" "qr abajo";
+    grid-template-areas: "arriba qr" "abajo qr";
     align-items: start;
     padding-left: max(var(--md), env(safe-area-inset-left));
     padding-right: max(var(--md), env(safe-area-inset-right));

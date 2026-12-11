@@ -74,7 +74,10 @@ export function MenuLateral({ ruta, tema, onTema, onAtajos, onConfig, onSalir, o
         </div>
 
         <div className="menu-abajo">
-          <a className="t-label-sm texto-var" href="/privacidad.html">Aviso de privacidad</a>
+          <div className="menu-enlaces">
+            <a className="t-label-sm texto-var" href="/privacidad.html">Aviso de privacidad</a>
+            <a className="t-label-sm texto-var" href="https://github.com/Khrond/cobro-a-bordo" target="_blank" rel="noopener noreferrer">Código fuente</a>
+          </div>
           <button type="button" className="btn-tonal error ancho" onClick={onSalir}>
             <Icon name="logout" />
             <span className="t-title-md">Salir</span>
