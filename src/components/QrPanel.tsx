@@ -94,9 +94,11 @@ export function QrPanel({ fase, cobro, error, onRetirar, onReintentar }: Props) 
     return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 };
   };
 
-  const puedeRayar = fase === "listo";
+  // Se puede rayar un QR vigente, uno expirado o la pantalla de error: todo lleva a "sin cobro".
+  const puedeRayar = fase === "listo" || fase === "expirado" || fase === "error";
+  const suprimirClic = useRef(false);
   const onDown = (e: React.PointerEvent) => {
-    if (!puedeRayar) return;
+    if (!puedeRayar || (e.pointerType === "mouse" && e.button !== 0)) return;
     dibujando.current = true;
     try {
       area.current?.setPointerCapture(e.pointerId);
@@ -114,11 +116,18 @@ export function QrPanel({ fase, cobro, error, onRetirar, onReintentar }: Props) 
     if (!dibujando.current) return;
     dibujando.current = false;
     if (esRayon(trazoRef.current)) {
+      suprimirClic.current = true; // el rayón no debe "tocar" el botón que quedó debajo
+      window.setTimeout(() => (suprimirClic.current = false), 400);
       onRetirar();
     } else {
       fijarTrazo([]);
-      setPista(true); // un toque solo enseña el gesto
+      if (fase === "listo") setPista(true); // un toque sobre el QR enseña el gesto
     }
+  };
+  const onCancel = () => {
+    // El navegador tomó el toque (p. ej. para desplazar): no cuenta como rayón ni como toque.
+    dibujando.current = false;
+    fijarTrazo([]);
   };
 
   const pagado = fase === "pagado";
@@ -141,7 +150,13 @@ export function QrPanel({ fase, cobro, error, onRetirar, onReintentar }: Props) 
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
-            onPointerCancel={onUp}
+            onPointerCancel={onCancel}
+            onClickCapture={(e) => {
+              if (suprimirClic.current) {
+                e.stopPropagation();
+                e.preventDefault();
+              }
+            }}
           >
             {svg && (fase === "listo" || fase === "cancelado" || fase === "expirado") && (
               <div className="qr-img" dangerouslySetInnerHTML={{ __html: svg }} />

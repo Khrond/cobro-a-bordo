@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "./api";
-import { ATAJOS_INICIALES, cargarAtajos, guardarAtajos, nombreAtajo, type Atajo, type Tarifa } from "./atajos";
+import { cargarAtajos, guardarAtajos, nombreAtajo, type Atajo, type Tarifa } from "./atajos";
 import { BannerCobro } from "./components/BannerCobro";
 import { CuadriculaAtajos } from "./components/CuadriculaAtajos";
 import { Encabezado } from "./components/Encabezado";
@@ -91,11 +91,7 @@ function Dentro({
   };
 
   useEffect(() => mantenerPantalla(), []);
-  // Al entrar: QR listo con la última tarifa o el atajo predeterminado (★).
-  useEffect(() => {
-    const pred = atajos[0] ?? ATAJOS_INICIALES[0]!;
-    caja.arrancar({ nombre: nombreAtajo(pred), monto: pred.monto, cantidad: 1 });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al entrar la caja queda en espera ("Nada por cobrar"): el QR se pide al tocar un atajo.
 
   const cobrar = useCallback(
     (t: Tarifa) => {

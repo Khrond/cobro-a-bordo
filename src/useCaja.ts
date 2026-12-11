@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type AppEvent, type Cobro, type Pago } from "./api";
-import { cargarTarifa, concepto, guardarTarifa, MONTO_MAXIMO, total, type Tarifa } from "./atajos";
+import { concepto, guardarTarifa, MONTO_MAXIMO, total, type Tarifa } from "./atajos";
 import { avisarPago, avisarRechazo } from "./feedback";
 
 export type Fase = "sin-cobro" | "cargando" | "listo" | "pagado" | "expirado" | "cancelado" | "error";
@@ -19,7 +19,8 @@ function unirPagos(actuales: Pago[], nuevos: Pago[]) {
 }
 
 export function useCaja(onSesionPerdida: () => void) {
-  const [tarifa, setTarifa] = useState<Tarifa | null>(() => cargarTarifa());
+  // Arranca en espera: sin tarifa ni QR hasta que el chofer toque un atajo.
+  const [tarifa, setTarifa] = useState<Tarifa | null>(null);
   const [cobro, setCobro] = useState<Cobro | null>(null);
   const [fase, setFase] = useState<Fase>("sin-cobro");
   const [error, setError] = useState<string | null>(null);
@@ -252,17 +253,6 @@ export function useCaja(onSesionPerdida: () => void) {
     return () => window.clearTimeout(id);
   }, [fase, cobro, sincronizar]);
 
-  // Arranque: QR listo con la última tarifa (o la predeterminada).
-  const arrancado = useRef(false);
-  const arrancar = useCallback(
-    (predeterminada: Tarifa) => {
-      if (arrancado.current) return;
-      arrancado.current = true;
-      void cobrar(tarifaRef.current ?? predeterminada);
-    },
-    [cobrar],
-  );
-
   useEffect(
     () => () => {
       window.clearTimeout(timerSiguiente.current);
@@ -271,5 +261,5 @@ export function useCaja(onSesionPerdida: () => void) {
     [],
   );
 
-  return { tarifa, cobro, fase, error, pagos, conectado, cobrar, cancelar, reintentar, arrancar, cambiarCantidad };
+  return { tarifa, cobro, fase, error, pagos, conectado, cobrar, cancelar, reintentar, cambiarCantidad };
 }
