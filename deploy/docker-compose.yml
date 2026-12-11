@@ -12,8 +12,12 @@ services:
     build: ..
     restart: unless-stopped
     env_file: .env
+    # Estos valores ganan sobre .env (env_file): la ruta de datos y el puerto del contenedor son fijos.
     environment:
       NODE_ENV: production
+      PORT: "8787"
+      DATA_DIR: /data
+      WEB_ROOT: /app/dist
     volumes:
       - datos:/data
     ports:
