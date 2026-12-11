@@ -43,7 +43,6 @@
 
   --f-display: "Red Hat Text", system-ui, sans-serif;
   --f-cuerpo: "Radio Canada Big", system-ui, sans-serif;
-  --f-mono: "Fira Code", ui-monospace, monospace;
   --toque: 120ms ease-out;
   --confirmar: 200ms cubic-bezier(0.2, 0, 0, 1);
 
