@@ -241,3 +241,13 @@ test("los pagos y cortes sobreviven a un reinicio (JSONL)", async () => {
   assert.equal(b.listCortes().length, 1);
   assert.equal(b.listCortes()[0]!.total, 5);
 });
+
+test("el webhook acepta la URL con barra final o en singular", async () => {
+  const { app, store } = setup();
+  for (const [i, ruta] of ["/webhooks/pey/", "/webhook/pey", "/webhook/pey/"].entries()) {
+    const res = await app.request(ruta, signed({ type: "codi.qr.payment_received", transactionId: `V${i}`, amount: 1, datePaid: Math.floor(Date.now() / 1000) }, SECRET, `msg_v${i}`));
+    assert.equal(res.status, 200, ruta);
+  }
+  assert.equal(store.listPagos().length, 3);
+  assert.equal((await app.request("/webhooks/otra", { method: "POST", body: "{}" })).status, 404);
+});

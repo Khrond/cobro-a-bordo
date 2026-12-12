@@ -249,7 +249,13 @@ export function createApp(deps: Deps) {
 
   // ---------- Webhook de pey ----------
 
-  app.post("/webhooks/pey", async (c) => {
+  // También acepta variantes comunes de la URL configurada en pey (barra final, singular).
+  app.post("/webhooks/pey", (c) => recibirWebhook(c));
+  app.post("/webhooks/pey/", (c) => recibirWebhook(c));
+  app.post("/webhook/pey", (c) => recibirWebhook(c));
+  app.post("/webhook/pey/", (c) => recibirWebhook(c));
+
+  async function recibirWebhook(c: Context) {
     const raw = await c.req.text();
     const headers = {
       "webhook-id": c.req.header("webhook-id") ?? "",
@@ -301,7 +307,7 @@ export function createApp(deps: Deps) {
     bus.emit({ type: "pago", pago, cobro });
     console.info(`[webhook] pago ${code} $${pago.amount} qr=${payload.codiQrId}`);
     return c.json({ ok: true });
-  });
+  }
 
   return app;
 }
