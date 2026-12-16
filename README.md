@@ -20,7 +20,8 @@ Proyecto para el **Hackatón México 2026**. Sitio: **https://cobroabordo.com** 
    - Toca otro atajo para cambiar la tarifa.
    - Usa **− / +** para cobrar a varios pasajeros en un solo QR (tarifa × pasajeros).
    - **Monto libre** abre un teclado: los dígitos entran como centavos (`1 0 0` = $1.00). Arriba de $1,000.00 pide confirmar dos veces.
-4. Escanea el QR desde la app de tu banco (CoDi) y paga. **El cobro es real** y llega a la cuenta del titular del proyecto. Sugerimos Monto libre con **$1.00**.
+4. Escanea el QR desde la app de tu banco (CoDi) y paga. **El cobro es real.** Sugerimos Monto libre con **$1.00**.
+   > **Cuenta destino de la demo:** mientras pey autoriza la cuenta bancaria propia del proyecto (en revisión), los cobros se depositan en la cuenta de prueba que pey proporciona («CoDi Banco Test», en STP). Al quedar autorizada, basta con poner en el servidor la API key conectada a esa cuenta (`PEY_API_KEY`, y `PEY_WEBHOOK_SECRET` si cambia); el código no cambia.
 5. Al confirmarse el pago, la pantalla muestra **«Pagado #código»** en verde, vibra y suena. A los 2 s genera sola el siguiente QR con la misma tarifa, y el pago aparece en **Pagos recientes**: desliza para recorrerlos y toca dos veces para ocultarlos.
 6. Para **quitar un QR**, ráyalo con el dedo; un toque simple muestra la ayuda. Un QR quitado y luego pagado se registra como «QR anterior».
 7. Menú ☰ → **Corte de caja** (con PIN): total cobrado del turno, de hoy o de 7 días; desglose por tarifa; lista de pagos; *Compartir* (texto para WhatsApp) y *CSV*. **Hacer corte** guarda el turno en el historial y abre uno nuevo; en «Cortes» se consultan los anteriores.
