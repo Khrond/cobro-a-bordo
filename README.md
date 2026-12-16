@@ -15,7 +15,7 @@ Proyecto para el **Hackatón México 2026**. Sitio: **https://cobroabordo.com** 
 ## Cómo probarlo
 
 1. Abre **https://cobroabordo.com/app/** en el celular o en la computadora (la portada https://cobroabordo.com explica el producto). Para instalarla como app: menú del navegador → «Agregar a pantalla de inicio».
-2. Entra con el **PIN de prueba** indicado en la entrega del Portal.
+2. Entra con el **PIN de prueba: `5314`**.
 3. Aparece un QR CoDi real de «Viaje local $5.00» (el atajo con ★).
    - Toca otro atajo para cambiar la tarifa.
    - Usa **− / +** para cobrar a varios pasajeros en un solo QR (tarifa × pasajeros).
