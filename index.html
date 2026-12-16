@@ -8,11 +8,15 @@
     <meta name="theme-color" content="#0F1720" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#F8F9FF" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="dark light" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Cobro a Bordo · Cobra el pasaje con CoDi" />
     <meta property="og:description" content="El celular en el tablero se vuelve caja CoDi: QR de cobro, pago desde la app del banco y confirmación al instante." />
     <meta property="og:url" content="https://cobroabordo.com/" />
+    <meta property="og:image" content="https://cobroabordo.com/icon-512.png" />
     <script>
       // Mismo criterio que la app: día o noche según el teléfono
       document.documentElement.dataset.tema = matchMedia("(prefers-color-scheme: light)").matches ? "dia" : "noche";
@@ -22,7 +26,7 @@
   <body>
     <header class="nav">
       <div class="contenedor">
-        <a class="marca" href="/"><img src="/icon.svg" alt="" />Cobro a Bordo</a>
+        <a class="marca" href="/"><img src="/favicon-64.png" alt="" width="32" height="32" />Cobro a Bordo</a>
         <nav class="nav-links" aria-label="Secciones">
           <a href="#como-funciona">Cómo funciona</a>
           <a href="#demo">Demo</a>

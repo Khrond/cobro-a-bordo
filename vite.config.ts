@@ -11,7 +11,7 @@ export default defineConfig({
       // El service worker solo controla la app (/app/); la landing es una página normal.
       scope: "/app/",
       injectRegister: "auto",
-      includeAssets: ["icon.svg", "privacidad.html"],
+      includeAssets: ["favicon.ico", "favicon-16.png", "favicon-32.png", "favicon-64.png", "apple-touch-icon.png", "privacidad.html"],
       manifest: {
         name: "Cobro a Bordo",
         short_name: "Cobro a Bordo",
@@ -26,8 +26,10 @@ export default defineConfig({
         background_color: "#0F1720",
         theme_color: "#0F1720",
         icons: [
-          { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-          { src: "/icon-maskable.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+          { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          // El dibujo deja margen de sobra, así que el mismo PNG sirve como ícono adaptable.
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {
