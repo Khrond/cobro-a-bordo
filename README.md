@@ -6,6 +6,8 @@ app de su banco y la pantalla se pone verde en cuanto llega el webhook de confir
 
 Proyecto para el **Hackatón México 2026**. Sitio: **https://cobroabordo.com** · App: **https://cobroabordo.com/app/**
 
+**Video de la demo:** https://cobroabordo.com/demo.mp4 (también en la portada, sección «Demo»).
+
 > Cobro a Bordo usa CoDi a través del API de pey. No es un producto oficial de pey ni de Banco de México.
 
 ---
