@@ -16,7 +16,7 @@ Proyecto para el **Hackatón México 2026**. Sitio: **https://cobroabordo.com** 
 
 1. Abre **https://cobroabordo.com/app/** en el celular o en la computadora (la portada https://cobroabordo.com explica el producto). Para instalarla como app: menú del navegador → «Agregar a pantalla de inicio».
 2. Entra con el **PIN de prueba: `5314`**.
-3. Aparece un QR CoDi real de «Viaje local $5.00» (el atajo con ★).
+3. La caja arranca en espera («Nada por cobrar · toca un atajo»). Toca un atajo, por ejemplo «★ Viaje local $5.00», y aparece un QR CoDi real.
    - Toca otro atajo para cambiar la tarifa.
    - Usa **− / +** para cobrar a varios pasajeros en un solo QR (tarifa × pasajeros).
    - **Monto libre** abre un teclado: los dígitos entran como centavos (`1 0 0` = $1.00). Arriba de $1,000.00 pide confirmar dos veces.
@@ -24,7 +24,7 @@ Proyecto para el **Hackatón México 2026**. Sitio: **https://cobroabordo.com** 
 5. Al confirmarse el pago, la pantalla muestra **«Pagado #código»** en verde, vibra y suena. A los 2 s genera sola el siguiente QR con la misma tarifa, y el pago aparece en **Pagos recientes**: desliza para recorrerlos y toca dos veces para ocultarlos.
 6. Para **quitar un QR**, ráyalo con el dedo; un toque simple muestra la ayuda. Un QR quitado y luego pagado se registra como «QR anterior».
 7. Menú ☰ → **Corte de caja** (con PIN): total cobrado del turno, de hoy o de 7 días; desglose por tarifa; lista de pagos; *Compartir* (texto para WhatsApp) y *CSV*. **Hacer corte** guarda el turno en el historial y abre uno nuevo; en «Cortes» se consultan los anteriores.
-8. Menú ☰: **Mis atajos** (agregar, editar, reordenar arrastrando; los primeros 4 salen en pantalla), **Configuración** (protegida con PIN), **Modo noche** (automático o siempre activo) y **Salir**.
+8. Menú ☰: **Mis atajos** (agregar, editar, reordenar arrastrando; los primeros 4 salen en pantalla), **Configuración** (protegida con PIN), **Tema** (automático, claro u oscuro) y **Salir**.
 
 ---
 
